@@ -2,10 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ChantierPhoto">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#E8620A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>ChantierPhoto</title>
 <style>
 :root{--o:#E8620A;--ol:#FFF0E6;--bg:#F2F0EB;--s:#fff;--s2:#F7F5F2;--b:rgba(0,0,0,0.1);--t:#1A1A18;--t2:#6B6860;--t3:#A8A59E;--g:#1A7A4A;--f:Georgia,serif;--ui:-apple-system,BlinkMacSystemFont,sans-serif}
@@ -118,6 +122,49 @@ textarea:focus{border-color:var(--o)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 input[type=file]{display:none}
 </style>
+<script>
+// =============================================================
+// PLEIN ÉCRAN AUTOMATIQUE
+// =============================================================
+(function(){
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+  var de = document.documentElement;
+  var req = de.requestFullscreen || de.webkitRequestFullscreen || de.msRequestFullscreen;
+  if (!req) return; // ex. iPhone Safari : pas d'API plein écran (utiliser « Sur l'écran d'accueil »)
+
+  function actif(){ return document.fullscreenElement || document.webkitFullscreenElement; }
+  function standalone(){
+    return window.navigator.standalone === true ||
+      (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
+  }
+
+  function entrer(){
+    if (actif() || standalone()) return;
+    try {
+      var r = req.call(de, {navigationUI:'hide'});
+      if (r && r.catch) r.catch(function(){});
+    } catch(e) {}
+  }
+
+  // Les navigateurs exigent un geste de l'utilisateur : on tente au chargement,
+  // puis au tout premier toucher/clic (et de nouveau si on a quitté le plein écran).
+  var evts = ['pointerup','touchend','click','keydown'];
+  function armer(){ evts.forEach(function(e){ document.addEventListener(e, geste, true); }); }
+  function geste(){
+    entrer();
+    if (actif()) evts.forEach(function(e){ document.removeEventListener(e, geste, true); });
+  }
+  function surChangement(){
+    if (actif()) evts.forEach(function(e){ document.removeEventListener(e, geste, true); });
+    else armer();
+  }
+  document.addEventListener('fullscreenchange', surChangement);
+  document.addEventListener('webkitfullscreenchange', surChangement);
+
+  entrer();
+  armer();
+})();
+</script>
 </head>
 <body>
 <div id="app">
